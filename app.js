@@ -4,6 +4,7 @@
    - Rutas por hash: #/inicio, #/caja, ... y #/sa/... para el superadmin. */
 
 const KEY = 'kpym_demo_v1';
+const DBV = 2; // subir este número fuerza a recargar los datos de ejemplo en todos los navegadores
 const GKEY = 'kpym_gemini';
 
 /* ================= utilidades ================= */
@@ -59,6 +60,7 @@ const ICONS = {
   send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
   alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
   back: '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
   search: '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
   reset: '<polyline points="1 4 1 10 7 10"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/>',
@@ -144,7 +146,7 @@ function seed() {
 
   const defs = [
     {
-      t: { id: 't1', name: 'Panadería La Espiga', type: 'Panadería', city: 'Bogotá', nit: '901.234.567-1', phone: '+57 310 555 0101', color: '#b45309',
+      t: { id: 't1', name: 'Panadería La Espiga', slogan: 'Pan recién horneado desde las 6 a.m.', type: 'Panadería', city: 'Bogotá', nit: '901.234.567-1', phone: '+57 310 555 0101', color: '#b45309',
         modules: ['caja', 'arqueo', 'inventario', 'kardex', 'rotacion', 'chatbot', 'resultados'], limits: { ia: 100000, wa: 500 }, usage: { ia: 18450, wa: 96 },
         settings: { open: '06:00', close: '20:00', cashBase: 200000, botName: 'Espi', botInfo: 'Hacemos tortas por encargo con 2 días de anticipación. Domicilios en Chapinero y Teusaquillo.' } },
       products: [['Pan tajado integral', 'und', 7200, 3900, 6, 6], ['Croissant de mantequilla', 'und', 4500, 1900, 10, 14], ['Pan de bono', 'und', 2500, 1000, 15, 22], ['Galletas de avena x12', 'paquete', 9800, 4600, 5, 4], ['Torta de chocolate (porción)', 'porción', 7500, 3100, 8, 8], ['Café americano', 'und', 3500, 800, 20, 18], ['Jugo natural', 'und', 6000, 2200, 8, 9], ['Leche entera 1 L', 'und', 5200, 4100, 8, 5], ['Mogolla chicharrona', 'und', 1800, 700, 15, 16], ['Roscón de arequipe', 'und', 5500, 2300, 4, 0.5]],
@@ -152,7 +154,7 @@ function seed() {
       exp: [['Arriendo del local', 'Arriendo', 1100000, 1], ['Nómina 1ª quincena', 'Nómina', 850000, 15], ['Nómina 2ª quincena', 'Nómina', 850000, 30], ['Energía, agua y gas', 'Servicios públicos', 380000, 10], ['Internet y software', 'Software e internet', 95000, 5], ['Pauta en redes', 'Publicidad', 150000, 20]],
     },
     {
-      t: { id: 't2', name: 'Barbería Estilo Urbano', type: 'Barbería / peluquería', city: 'Medellín', nit: '1.017.456.789-2', phone: '+57 304 555 0202', color: '#1d4ed8',
+      t: { id: 't2', name: 'Barbería Estilo Urbano', slogan: 'Tu estilo, nuestra pasión', type: 'Barbería / peluquería', city: 'Medellín', nit: '1.017.456.789-2', phone: '+57 304 555 0202', color: '#1d4ed8',
         modules: ['caja', 'arqueo', 'inventario', 'kardex', 'agenda', 'whatsapp', 'chatbot', 'resultados'], limits: { ia: 100000, wa: 500 }, usage: { ia: 41200, wa: 233 },
         settings: { open: '09:00', close: '20:00', cashBase: 100000, botName: 'Max', botInfo: 'Atendemos con cita y también por orden de llegada. Parqueadero para motos.' } },
       products: [['Cera mate', 'und', 28000, 14500, 3, 0.5], ['Shampoo anticaspa', 'und', 32000, 17000, 2, 0.3], ['Aceite para barba', 'und', 35000, 16000, 2, 0.35], ['Gel fijador', 'und', 15000, 7000, 3, 0.4]],
@@ -161,7 +163,7 @@ function seed() {
       exp: [['Arriendo del local', 'Arriendo', 900000, 1], ['Pago barberos 1ª quincena', 'Nómina', 700000, 15], ['Pago barberos 2ª quincena', 'Nómina', 700000, 30], ['Energía y agua', 'Servicios públicos', 210000, 10], ['Internet y software', 'Software e internet', 80000, 5], ['Pauta en Instagram', 'Publicidad', 120000, 20]],
     },
     {
-      t: { id: 't3', name: 'Spa Bella Piel', type: 'Spa / estética', city: 'Cali', nit: '900.876.543-0', phone: '+57 315 555 0303', color: '#be185d',
+      t: { id: 't3', name: 'Spa Bella Piel', slogan: 'Tu momento de calma', type: 'Spa / estética', city: 'Cali', nit: '900.876.543-0', phone: '+57 315 555 0303', color: '#be185d',
         modules: ['caja', 'agenda', 'whatsapp', 'chatbot', 'resultados'], limits: { ia: 50000, wa: 300 }, usage: { ia: 46100, wa: 281 },
         settings: { open: '08:00', close: '18:00', cashBase: 80000, botName: 'Lía', botTone: 'Formal y detallado', botInfo: 'Recomendamos llegar 10 minutos antes. Parqueadero gratis para clientes.' } },
       products: [], services: [['Limpieza facial', 60, 90000], ['Masaje relajante', 60, 120000], ['Manicure semipermanente', 60, 55000], ['Diseño de cejas', 30, 25000]], svcW: [3, 3, 4, 2],
@@ -171,7 +173,7 @@ function seed() {
   ];
 
   const db = {
-    v: 1, seededOn: TODAY, session: null, params: { copPer1kTokens: 2, copPerMsg: 40 },
+    v: DBV, seededOn: TODAY, session: null, params: { copPer1kTokens: 2, copPerMsg: 40 },
     tenants: [], data: {}, platformDaily: [],
     users: [
       { email: 'admin@kuantis.demo', name: 'Equipo Kuantis', role: 'superadmin' },
@@ -315,7 +317,7 @@ let installEvt = null;
 
 function load() {
   try { DB = JSON.parse(localStorage.getItem(KEY)); } catch { DB = null; }
-  if (!DB || DB.v !== 1 || !DB.seededOn || DB.seededOn < addDays(TODAY, -3)) { DB = seed(); save(); }
+  if (!DB || DB.v !== DBV || !DB.seededOn || DB.seededOn < addDays(TODAY, -3)) { DB = seed(); save(); }
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { console.warn('No se pudo guardar', e); }
@@ -470,6 +472,106 @@ const tags = m => `<div class="tags">${m.ia ? '<span class="badge acc">IA</span>
 const stepper = (act, id, n, max) => `<div class="stepper"><button type="button" data-act="${act}" data-id="${id}" data-d="-1" ${n ? '' : 'disabled'} aria-label="Quitar uno">−</button><span>${n}</span><button type="button" data-act="${act}" data-id="${id}" data-d="1" ${n >= max ? 'disabled' : ''} aria-label="Agregar uno">+</button></div>`;
 const empty = (icon, title, text, btn = '') => `<div class="empty">${ic(icon, 'xl')}<b>${title}</b><p>${text}</p>${btn}</div>`;
 
+/* ---------- marca del negocio ---------- */
+const BRAND_COLORS = ['#0f766e', '#b45309', '#1d4ed8', '#be185d', '#7c3aed', '#15803d', '#c2410c', '#334155'];
+// live: usa var(--accent) para que el logo cambie de color al instante sin redibujar.
+const logoHtml = (t, cls = '', live = false) => t.logo
+  ? `<span class="logo img ${cls}"><img src="${esc(t.logo)}" alt="Logo de ${esc(t.name)}"></span>`
+  : `<span class="logo ${cls}" style="background:${live ? 'var(--accent)' : esc(t.color)}">${esc(initials(t.name))}</span>`;
+function contrastWhite(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+}
+function applyAccent(c) {
+  const s = $('.shell');
+  if (s) { s.style.setProperty('--accent', c); s.style.setProperty('--accent-soft', c + '1a'); }
+}
+function setBrandColor(c) {
+  const t = T();
+  c = String(c).toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(c)) return;
+  const ci = $('[data-brandcolor]');
+  if (contrastWhite(c) < 3) {
+    applyAccent(t.color);
+    if (ci) ci.value = t.color;
+    return toast('Ese color es muy claro: el texto blanco no se leería. Elige uno más oscuro.', 'err');
+  }
+  t.color = c;
+  if (isSA()) audit(`Cambió el color de marca de ${t.name}`);
+  save();
+  applyAccent(c);
+  if (ci) ci.value = c;
+  document.querySelectorAll('[data-act="brand-color"]').forEach(b => b.classList.toggle('on', b.dataset.v === c));
+  toast('Color de marca actualizado');
+}
+function readLogo(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\/(png|jpeg|webp|svg\+xml|gif)$/.test(file.type)) return reject(new Error('Elige una imagen PNG, JPG, WEBP o SVG.'));
+    if (file.size > 5e6) return reject(new Error('La imagen pesa más de 5 MB.'));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const S = 192, c = document.createElement('canvas');
+      c.width = c.height = S;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, S, S);
+      const iw = img.naturalWidth || S, ih = img.naturalHeight || S;
+      const k = Math.min(S / iw, S / ih) * 0.88; // se ajusta completo, sin recortar
+      g.drawImage(img, (S - iw * k) / 2, (S - ih * k) / 2, iw * k, ih * k);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('No se pudo leer la imagen.')); };
+    img.src = url;
+  });
+}
+function brandCard() {
+  const t = T();
+  return `<section class="card"><div class="card-h"><h2>Mi marca</h2><span class="badge acc">En vivo</span></div>
+    <div class="brand-prev">${logoHtml(t, 'lg', true)}<div style="min-width:0"><b>${esc(t.name)}</b><small id="bp-slogan">${esc(t.slogan || 'Escribe tu eslogan')}</small></div><span class="btn sm primary" aria-hidden="true">Nueva venta</span></div>
+    <div class="field"><span class="lbl">Logo</span><div class="tags" style="margin:0"><label class="btn sm" for="logofile">${ic('upload')} ${t.logo ? 'Cambiar logo' : 'Subir logo'}</label>${t.logo ? `<button type="button" class="btn sm ghost" data-act="logo-del">${ic('trash')} Quitar</button>` : ''}</div>
+      <input type="file" id="logofile" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo hidden><small class="muted">PNG, JPG, WEBP o SVG de hasta 5 MB. Se ajusta a 192 × 192 px.</small></div>
+    <div class="field"><span class="lbl">Color de marca</span><div class="swatches">${BRAND_COLORS.map(c => `<button type="button" class="swatch ${t.color === c ? 'on' : ''}" style="background:${c}" data-act="brand-color" data-v="${c}" aria-label="Color ${c}"></button>`).join('')}<input type="color" class="color-in" data-brandcolor value="${esc(t.color)}" aria-label="Elegir otro color" title="Otro color"></div><small class="muted">Se aplica a botones, menú, gráficas e indicadores.</small></div>
+    <div class="field" style="margin-bottom:0"><label for="slg">Eslogan</label><input id="slg" data-cfg="slogan" maxlength="60" value="${esc(t.slogan || '')}" placeholder="Ej: Pan recién horneado desde las 6 a.m."></div>
+  </section>`;
+}
+
+/* ---------- animaciones ---------- */
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(root) {
+  if (reduceMotion()) return;
+  root.querySelectorAll('.kpi b, .pl.total b').forEach(el => {
+    const final = el.textContent.trim();
+    const m = final.match(/^(−?\$?)(-?)(\d{1,3}(?:\.\d{3})+|\d+)$/);
+    if (!m) return;
+    const target = Number(m[3].replace(/\./g, ''));
+    if (target < 10) return;
+    const pre = m[1] + m[2], t0 = performance.now(), dur = 850;
+    const step = now => {
+      if (!el.isConnected) return;
+      const p = Math.min(1, (now - t0) / dur);
+      el.textContent = p < 1 ? pre + Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString('es-CO') : final;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    el.textContent = pre + '0';
+    requestAnimationFrame(step);
+  });
+}
+let lastView = null, lastEnter = 0;
+function animateView() {
+  const key = (DB.session?.email || '') + '|' + (DB.session ? tenantId() || '' : '') + '|' + location.hash;
+  // Cambiar el hash y llamar render() dibuja dos veces la misma vista: la segunda conserva la animación.
+  if (key === lastView && performance.now() - lastEnter > 400) return;
+  if (key !== lastView) lastEnter = performance.now();
+  lastView = key;
+  const root = $('.shell') || $('.login');
+  if (!root) return;
+  root.classList.add('enter');
+  countUp(root);
+}
+
 function meter(label, used, limit, unit) {
   const p = limit ? used / limit : 0;
   const cls = p >= 1 ? 'danger' : p >= 0.8 ? 'warn' : '';
@@ -483,7 +585,7 @@ function mini(used, limit) {
 }
 function bars(items, f = money) {
   const max = Math.max(1, ...items.map(x => x.v));
-  return `<div class="bars ${items.length > 8 ? 'dense' : ''}">${items.map(x => `<div class="bar-col" title="${esc(x.l)}: ${f(x.v)}"><div class="bar-area"><div class="bar-v">${x.v ? compact(x.v) : ''}</div><div class="bar" style="height:${Math.max(2, x.v / max * 100)}%"></div></div><div class="bar-l">${esc(x.l)}</div></div>`).join('')}</div>`;
+  return `<div class="bars ${items.length > 8 ? 'dense' : ''}">${items.map((x, i) => `<div class="bar-col" title="${esc(x.l)}: ${f(x.v)}"><div class="bar-area"><div class="bar-v">${x.v ? compact(x.v) : ''}</div><div class="bar" style="height:${Math.max(2, x.v / max * 100)}%;--i:${i}"></div></div><div class="bar-l">${esc(x.l)}</div></div>`).join('')}</div>`;
 }
 
 function toast(msg, kind = '') {
@@ -502,6 +604,8 @@ function drawModal() {
   if (!M) { root.innerHTML = ''; document.body.classList.remove('lock'); return; }
   const st = M.steps[M.i], n = M.steps.length;
   const anim = !M._drawn; M._drawn = true;
+  const dir = M._lastI == null || M._lastI === M.i ? '' : M.i > M._lastI ? 'fwd' : 'bwd';
+  M._lastI = M.i;
   const cur = (M.i + 1) / n * 100;
   const finish = M.finishLabel || 'Confirmar';
   root.innerHTML = `<div class="backdrop ${anim ? 'anim' : ''}" data-act="modal-close-bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(M.title)}">
@@ -509,7 +613,7 @@ function drawModal() {
     <div class="sheet-head"><div><div class="sheet-title">${esc(M.title)}</div>${n > 1 ? `<div class="sheet-sub">Paso ${M.i + 1} de ${n} · ${esc(st.label)}</div>` : M.sub ? `<div class="sheet-sub">${esc(M.sub)}</div>` : ''}</div><button class="icon-btn" data-act="modal-close" aria-label="Cerrar">${ic('x')}</button></div>
     ${n > 1 ? `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${M.i + 1}"><div style="width:${M._prev}%"></div></div>
       <div class="steps">${M.steps.map((x, j) => `<span class="${j < M.i ? 'done' : j === M.i ? 'on' : ''}"><i>${j < M.i ? ic('check') : j + 1}</i><em>${esc(x.label)}</em></span>`).join('')}</div>` : ''}
-    <div class="sheet-body" id="mbody">${st.view(M.s)}</div>
+    <div class="sheet-body ${dir}" id="mbody">${st.view(M.s)}</div>
     ${M.noFoot ? '' : `<div class="sheet-err" id="merr" role="alert"></div>
     <div class="sheet-foot">${M.i > 0 ? `<button class="btn ghost" data-act="modal-back">${ic('back')} Atrás</button>` : `<button class="btn ghost" data-act="modal-close">Cancelar</button>`}<button class="btn ${M.danger && M.i === n - 1 ? 'danger' : 'primary'}" data-act="modal-next">${M.i < n - 1 ? 'Siguiente' : esc(finish)}</button></div>`}
   </div></div>`;
@@ -539,7 +643,7 @@ function confirmBox(title, html, ok, fn, danger) { wizard({ title, finishLabel: 
 
 /* ================= login ================= */
 function loginView() {
-  const accs = DB.users.map(u => { const t = DB.tenants.find(x => x.id === u.tenantId); return `<button class="acc" data-act="fill-login" data-email="${esc(u.email)}"><span class="logo sm" style="background:${t ? t.color : '#15171a'}">${t ? initials(t.name) : 'K'}</span><div><b>${esc(t ? t.name : 'Kuantis · todos los negocios')}</b><small>${esc(u.email)}</small></div><span class="badge">${ROLE[u.role]}</span></button>`; }).join('');
+  const accs = DB.users.map(u => { const t = DB.tenants.find(x => x.id === u.tenantId); return `<button class="acc" data-act="fill-login" data-email="${esc(u.email)}">${t ? logoHtml(t, 'sm') : '<span class="logo sm" style="background:#15171a">K</span>'}<div><b>${esc(t ? t.name : 'Kuantis · todos los negocios')}</b><small>${esc(u.email)}</small></div><span class="badge">${ROLE[u.role]}</span></button>`; }).join('');
   return `<div class="login"><div class="login-card">
     <div class="brand" style="padding:0"><span class="logo" style="background:#15171a">K</span><div><b>Kuantis PyM</b><small>Gestión modular para negocios</small></div></div>
     <h1>Ingresa a tu negocio</h1>
@@ -568,7 +672,8 @@ function doLogin(email, pass) {
 }
 
 /* ================= shell ================= */
-function shell({ pages, ids, active, content, color, brand, sub, banner = '' }) {
+function shell({ pages, ids, active, content, color, brand, sub, banner = '', logo }) {
+  logo ??= cls => `<span class="logo ${cls}" style="background:var(--accent)">${esc(initials(brand))}</span>`;
   const u = me();
   const groups = [];
   ids.forEach(id => { const g = pages[id].g; let G = groups.find(x => x.g === g); if (!G) groups.push(G = { g, ids: [] }); G.ids.push(id); });
@@ -578,12 +683,12 @@ function shell({ pages, ids, active, content, color, brand, sub, banner = '' }) 
   const link = (id, bn) => `<a href="#/${id}" class="${bn ? 'bn' : ''} ${id === activeKey ? 'on' : ''}" ${id === activeKey ? 'aria-current="page"' : ''}>${ic(pages[id].icon)}<span>${bn ? pages[id].short || pages[id].name : pages[id].name}</span></a>`;
   return `<div class="shell" style="--accent:${color};--accent-soft:${color}1a">
     <aside class="side">
-      <div class="brand"><span class="logo" style="background:${color}">${esc(initials(brand))}</span><div><b>${esc(brand)}</b><small>${esc(sub)}</small></div></div>
+      <div class="brand">${logo('')}<div><b>${esc(brand)}</b><small>${esc(sub)}</small></div></div>
       <nav class="side-nav" aria-label="Menú principal">${groups.map(G => (G.g ? `<div class="side-g">${G.g}</div>` : '') + G.ids.map(id => link(id)).join('')).join('')}</nav>
       <div class="side-foot"><div class="me"><span class="av">${esc(initials(u.name))}</span><div style="min-width:0"><b>${esc(u.name)}</b><small>${ROLE[u.role]}</small></div></div><button class="icon-btn" data-act="install" title="Instalar app" aria-label="Instalar app">${ic('install')}</button><button class="icon-btn" data-act="logout" title="Cerrar sesión" aria-label="Cerrar sesión">${ic('logout')}</button></div>
     </aside>
     <div class="content">${banner}
-      <header class="top"><div class="top-l"><span class="logo top-brand" style="background:${color}">${esc(initials(brand))}</span><div><b>${esc(pages[activeKey].name)}</b><small>${esc(brand)}</small></div></div><button class="me-btn" data-act="more" aria-label="Abrir menú">${esc(initials(u.name))}</button></header>
+      <header class="top"><div class="top-l">${logo('top-brand')}<div><b>${esc(pages[activeKey].name)}</b><small>${esc(brand)}</small></div></div><button class="me-btn" data-act="more" aria-label="Abrir menú">${esc(initials(u.name))}</button></header>
       <main class="main" id="main">${content}</main>
     </div>
     <nav class="bottom" aria-label="Navegación">${bottom.map(id => link(id, true)).join('')}${prio.length > 5 ? `<button class="bn ${bottom.includes(activeKey) ? '' : 'on'}" data-act="more">${ic('more')}<span>Más</span></button>` : ''}</nav>
@@ -600,6 +705,10 @@ function tenantIds() {
 }
 
 function render() {
+  renderView();
+  animateView();
+}
+function renderView() {
   const app = $('#app');
   const u = me();
   if (!u) { app.innerHTML = loginView(); return; }
@@ -622,7 +731,7 @@ function render() {
   if (!ids.includes(page)) { page = 'inicio'; history.replaceState(null, '', '#/inicio'); }
   NAV = { pages: PAGES, ids, active: page };
   const banner = isSA() ? `<div class="sa-banner">${ic('eye')}<span>Modo supervisión: estás viendo <b>${esc(t.name)}</b> como superadmin. Las acciones quedan auditadas.</span><button class="btn sm light" data-act="sa-exit">Salir</button></div>` : '';
-  app.innerHTML = shell({ pages: PAGES, ids, active: page, content: P[page](), color: t.color, brand: t.name, sub: t.type + ' · ' + t.city, banner });
+  app.innerHTML = shell({ pages: PAGES, ids, active: page, content: P[page](), color: t.color, brand: t.name, sub: t.slogan || t.type + ' · ' + t.city, banner, logo: cls => logoHtml(t, cls, true) });
   const cl = $('#chatlog');
   if (cl) cl.scrollTop = cl.scrollHeight;
 }
@@ -657,7 +766,7 @@ P.inicio = () => {
   if (has('arqueo')) q.push(['go-arqueo', 'arqueo', 'Arqueo de caja']);
   if (has('chatbot') && u.role !== 'cashier') q.push(['go-chat', 'ai', 'Probar chatbot']);
   if (has('resultados') && u.role !== 'cashier') q.push(['exp-new', 'chart', 'Registrar gasto']);
-  return ph(`Hola, ${esc(u.name.split(' ')[0])}`, `${esc(t.name)} · ${cap(fmtLong(TODAY))}`)
+  return `<section class="hero">${logoHtml(t, 'lg')}<div style="min-width:0"><small>${cap(fmtLong(TODAY))}</small><h1>Hola, ${esc(u.name.split(' ')[0])}</h1><p>${esc(t.name)}${t.slogan ? ` · <em>${esc(t.slogan)}</em>` : ''}</p></div></section>`
     + `<div class="quick">${q.slice(0, 4).map(([a, i, l]) => `<button class="qa" data-act="${a}">${ic(i)}${l}</button>`).join('')}</div>`
     + `<div class="kpis">${k.slice(0, 4).join('')}</div>`
     + `<div class="grid2"><section class="card" style="margin:0"><div class="card-h"><h2>Ventas de los últimos 7 días</h2><span class="badge">${money(sum(days, 'v'))}</span></div>${bars(days)}</section><section class="card" style="margin:0"><div class="card-h"><h2>Atención</h2></div>${alerts}</section></div>`
@@ -790,7 +899,7 @@ P.chatbot = () => {
   const sugs = ['¿Qué horario tienen?', '¿Qué precios manejan?', t.modules.includes('agenda') ? 'Quiero agendar una cita para mañana' : (d.products[1] ? `¿Tienen ${d.products[1].name.toLowerCase()}?` : '¿Hacen domicilios?'), '¿Aceptan Nequi?', '¿Hacen domicilios?'];
   return ph('Chatbot IA', `${esc(t.settings.botName)} responde a tus clientes por WhatsApp. Escribe como si fueras un cliente.`, `<button class="btn" data-act="chat-clear">${ic('reset')} Reiniciar chat</button>`)
     + `<div class="grid-chat"><section class="phone">
-        <div class="phone-h"><span class="avatar-bot">${ic('ai')}</span><div><b>${esc(t.settings.botName)} · ${esc(t.name)}</b><small>${UI.typing ? 'escribiendo…' : 'en línea · ' + (g ? 'Gemini ' + esc(g.model) : 'Gemini (simulado)')}</small></div></div>
+        <div class="phone-h"><span class="avatar-bot">${t.logo ? `<img src="${esc(t.logo)}" alt="">` : ic('ai')}</span><div><b>${esc(t.settings.botName)} · ${esc(t.name)}</b><small>${UI.typing ? 'escribiendo…' : 'en línea · ' + (g ? 'Gemini ' + esc(g.model) : 'Gemini (simulado)')}</small></div></div>
         <div class="chatlog" id="chatlog">${d.chat.map(m => `<div class="msg ${m.from}">${esc(m.text)}${m.from !== 'sys' ? `<small>${m.ts}${m.tokens ? ` · ${num(m.tokens)} tokens` : ''}</small>` : ''}</div>`).join('')}${UI.typing ? '<div class="msg bot typing"><div><i></i><i></i><i></i></div></div>' : ''}</div>
         <div class="sugs">${[...new Set(sugs)].map(x => `<button class="chip" data-act="chat-sug" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
         <form class="chat-in" data-form="chat"><input name="msg" placeholder="Escribe un mensaje" autocomplete="off" aria-label="Mensaje" ${UI.typing ? 'disabled' : ''}><button class="btn primary icon round" aria-label="Enviar" ${UI.typing ? 'disabled' : ''}>${ic('send')}</button></form>
@@ -835,6 +944,7 @@ P.config = () => {
   const inp = (label, path, type = 'text', attrs = '') => `<div class="field"><label>${label}</label><input type="${type}" data-cfg="${path}" value="${esc(getPath(t, path) ?? '')}" ${attrs}></div>`;
   let h = ph('Configuración', 'Parámetros de tu negocio. Los cambios se guardan al salir de cada campo.');
   h += `<div class="grid2 even"><div>`;
+  h += brandCard();
   h += `<section class="card"><div class="card-h"><h2>Datos del negocio</h2></div><div class="fgrid">${inp('Nombre comercial', 'name')}${inp('NIT', 'nit')}${inp('Ciudad', 'city')}${inp('WhatsApp del negocio', 'phone', 'tel')}</div></section>`;
   h += `<section class="card"><div class="card-h"><h2>Operación</h2></div><div class="fgrid">${inp('Hora de apertura', 'settings.open', 'time')}${inp('Hora de cierre', 'settings.close', 'time')}${has('caja') ? inp('Base de caja sugerida', 'settings.cashBase', 'number', 'inputmode="numeric" min="0" step="1000"') : ''}${has('resultados') ? inp('Provisión de impuestos (%)', 'settings.taxProv', 'number', 'min="0" max="50" step="0.5"') : ''}</div></section>`;
   if (has('agenda')) h += `<section class="card"><div class="card-h"><h2>Servicios y agenda</h2><button class="btn sm" data-act="svc-new">${ic('plus')} Servicio</button></div>
@@ -865,7 +975,7 @@ PSA.inicio = () => {
   return ph('Resumen de la plataforma', `${ts.length} negocios · ${cap(dateObj(TODAY).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }))}`, `<button class="btn primary" data-act="sa-new">${ic('plus')} Nuevo negocio</button>`)
     + `<div class="kpis">${kpi('Negocios activos', `${ts.filter(t => t.active).length} de ${ts.length}`)}${kpi('Ventas procesadas (mes)', money(sum(ts, salesMonth)))}${kpi('Tokens de IA (mes)', num(ia), money(ia / 1000 * p.copPer1kTokens) + ' estimado')}${kpi('Mensajes WhatsApp (mes)', num(wa), money(wa * p.copPerMsg) + ' estimado')}</div>`
     + (warn.length ? `<div class="alerts" style="margin-bottom:14px">${warn.map(t => `<a class="alert warn" href="#/sa/negocio/${t.id}">${ic('alert')}<div><b>${esc(t.name)} está cerca de su límite</b><small>IA ${pct(t.usage.ia / t.limits.ia)} · WhatsApp ${pct(t.usage.wa / t.limits.wa)} — revisa su plan</small></div></a>`).join('')}</div>` : '')
-    + `<div class="grid2"><section class="card" style="margin:0"><div class="card-h"><h2>Negocios</h2><a class="btn sm ghost" href="#/sa/negocios">Ver todos</a></div><div class="list">${ts.map(t => `<a class="row tap" href="#/sa/negocio/${t.id}"><span class="logo sm" style="background:${t.color}">${esc(initials(t.name))}</span><div class="row-main"><b>${esc(t.name)}</b><small>${esc(t.type)} · ${t.modules.length} módulos · ${money(salesMonth(t))} este mes</small><div class="usage2"><div><small>IA</small>${mini(t.usage.ia, t.limits.ia)}</div><div><small>WhatsApp</small>${mini(t.usage.wa, t.limits.wa)}</div></div></div>${t.active ? '' : '<span class="badge danger">Suspendido</span>'}</a>`).join('')}</div></section>
+    + `<div class="grid2"><section class="card" style="margin:0"><div class="card-h"><h2>Negocios</h2><a class="btn sm ghost" href="#/sa/negocios">Ver todos</a></div><div class="list">${ts.map(t => `<a class="row tap" href="#/sa/negocio/${t.id}">${logoHtml(t, 'sm')}<div class="row-main"><b>${esc(t.name)}</b><small>${esc(t.type)} · ${t.modules.length} módulos · ${money(salesMonth(t))} este mes</small><div class="usage2"><div><small>IA</small>${mini(t.usage.ia, t.limits.ia)}</div><div><small>WhatsApp</small>${mini(t.usage.wa, t.limits.wa)}</div></div></div>${t.active ? '' : '<span class="badge danger">Suspendido</span>'}</a>`).join('')}</div></section>
       <section class="card" style="margin:0"><div class="card-h"><h2>Actividad reciente</h2></div><div class="list">${DB.audit.slice(-8).reverse().map(a => `<div class="row"><div class="row-main"><b>${esc(a.text)}</b><small>${esc(a.who)} · ${esc(a.ts)}</small></div></div>`).join('') || '<div class="empty sm">Sin actividad.</div>'}</div></section></div>`
     + `<div class="grid2 even"><section class="card" style="margin:0"><div class="card-h"><h2>Tokens de IA · 14 días</h2></div>${bars(DB.platformDaily.map(x => ({ l: String(dnum(x.date)), v: x.ia })), num)}</section><section class="card" style="margin:0"><div class="card-h"><h2>Mensajes WhatsApp · 14 días</h2></div>${bars(DB.platformDaily.map(x => ({ l: String(dnum(x.date)), v: x.wa })), num)}</section></div>`;
 };
@@ -873,7 +983,7 @@ PSA.inicio = () => {
 PSA.negocios = () => ph('Negocios', 'Cada negocio tiene sus datos, usuarios y módulos separados.', `<button class="btn primary" data-act="sa-new">${ic('plus')} Nuevo negocio</button>`)
   + `<div class="biz-grid">${DB.tenants.map(t => {
     const owner = DB.users.find(u => u.tenantId === t.id && u.role === 'owner');
-    return `<div class="biz"><div class="biz-h"><span class="logo" style="background:${t.color}">${esc(initials(t.name))}</span><div style="min-width:0"><b>${esc(t.name)}</b><small>${esc(t.type)} · ${esc(t.city)}</small></div><span class="badge ${t.active ? 'ok' : 'danger'}" style="margin-left:auto">${t.active ? 'Activo' : 'Suspendido'}</span></div>
+    return `<div class="biz"><div class="biz-h">${logoHtml(t)}<div style="min-width:0"><b>${esc(t.name)}</b><small>${esc(t.type)} · ${esc(t.city)}</small></div><span class="badge ${t.active ? 'ok' : 'danger'}" style="margin-left:auto">${t.active ? 'Activo' : 'Suspendido'}</span></div>
       <div class="mods">${t.modules.map(m => `<span class="badge">${MOD[m].short || MOD[m].name}</span>`).join('')}</div>
       <div class="usage2"><div><small>IA · ${num(t.usage.ia)} / ${num(t.limits.ia)}</small>${mini(t.usage.ia, t.limits.ia)}</div><div><small>WhatsApp · ${num(t.usage.wa)} / ${num(t.limits.wa)}</small>${mini(t.usage.wa, t.limits.wa)}</div></div>
       <small class="muted">Dueño: ${esc(owner?.name || '—')} · ${esc(owner?.email || '')}</small>
@@ -1321,6 +1431,8 @@ const A = {
       finish: s => { d.services.push({ id: uid('s'), name: String(s.name).trim(), dur: s.dur, price: s.price }); save(); render(); toast('Servicio creado'); } });
   },
   'svc-del': el => { const d = D(), sv = byId(d.services, el.dataset.id); if (!sv) return; confirmBox('Eliminar servicio', `<p>¿Eliminar <b>${esc(sv.name)}</b>? Las citas ya agendadas se conservan.</p>`, 'Eliminar', () => { d.services = d.services.filter(x => x.id !== sv.id); save(); render(); toast('Servicio eliminado'); }, true); },
+  'brand-color': el => setBrandColor(el.dataset.v),
+  'logo-del': () => { const t = T(); t.logo = null; if (isSA()) audit(`Quitó el logo de ${t.name}`); save(); render(); toast('Logo quitado: se usan las iniciales'); },
   'mod-request': el => { const m = MOD[el.dataset.id]; audit(`${T().name} solicitó el módulo ${m.name}`); save(); toast(`Solicitud de ${m.name} enviada a Kuantis`); },
   'sa-new': () => newTenantWizard(),
   'sa-mod': el => { const t = byId(DB.tenants, el.dataset.t), id = el.dataset.id, on = !t.modules.includes(id); const r = toggleModule(t.modules, id, on); t.modules = r.list; audit(`${on ? 'Activó' : 'Desactivó'} ${MOD[id].name} en ${t.name}`); save(); render(); toast(r.msg); },
@@ -1372,11 +1484,24 @@ document.addEventListener('input', e => {
     return;
   }
   if (el.dataset.ui) { UI[el.dataset.ui] = el.value; if (el.dataset.ui === 'invQ') { const l = $('#invlist'); if (l) l.innerHTML = invList(); } return; }
+  if (el.dataset.brandcolor !== undefined) { if (contrastWhite(el.value) >= 3) applyAccent(el.value); return; }
+  if (el.dataset.cfg === 'slogan') { const p = $('#bp-slogan'); if (p) p.textContent = el.value.trim() || 'Escribe tu eslogan'; }
   if (el.dataset.cfg === 'settings.template') { const p = $('#tplprev'); if (p) p.textContent = fillTemplate(T(), sampleAppt(T(), D()), el.value); }
 });
 
 document.addEventListener('change', e => {
   const el = e.target;
+  if (el.dataset.brandcolor !== undefined) return setBrandColor(el.value);
+  if (el.dataset.logo !== undefined) {
+    const t = T(), file = el.files?.[0];
+    el.value = '';
+    readLogo(file).then(url => {
+      t.logo = url;
+      if (isSA()) audit(`Cambió el logo de ${t.name}`);
+      save(); render(); toast('Logo actualizado');
+    }).catch(err => toast(err.message, 'err'));
+    return;
+  }
   if (el.dataset.cfg) {
     const t = T();
     let v = val(el);
