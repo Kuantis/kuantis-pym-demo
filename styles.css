@@ -487,3 +487,66 @@ input.color-in::-moz-color-swatch{border:0;border-radius:50%}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* ---------- firma Kuantis (creado por kuantisdev) ---------- */
+.k-logo{width:34px;height:34px;border-radius:10px;flex:none;object-fit:contain;background:#fff;border:1px solid var(--line)}
+.k-logo.sm{width:30px;height:30px;border-radius:9px}
+.k-logo.top-brand{width:34px;height:34px}
+.k-sign{display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12.5px;line-height:1;transition:border-color .15s,color .15s,box-shadow .15s}
+.k-sign img{width:18px;height:18px;flex:none}
+.k-sign b{color:var(--ink);font-weight:650}
+.k-sign:hover{border-color:#5b6cff;color:var(--ink);box-shadow:0 4px 14px rgba(70,90,255,.15)}
+.login-sign,.menu-sign{display:flex;justify-content:center;margin-top:16px}
+.app-foot{display:flex;justify-content:center;padding:28px 0 8px}
+
+/* ---------- comprobante de venta ---------- */
+.card-hint{font-size:12.5px;margin:-4px 0 6px}
+.row.tap .row-ic{width:18px;height:18px;color:var(--muted);flex:none}
+.rc-ok{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--ok-soft);color:var(--ok);margin-bottom:14px}
+.rc-ok>.i{width:26px;height:26px;flex:none}
+.rc-ok b{display:block;color:var(--ink);font-size:16px}
+.rc-ok small{color:var(--ink2);font-size:13px}
+.rc-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.rc-wa-row{display:flex;gap:8px}
+.rc-wa-row input{flex:1;min-width:0}
+.btn.wa{background:#25d366;border-color:#25d366;color:#08311a;flex:none}
+.btn.wa:hover{filter:brightness(1.05)}
+.btn.busy{opacity:.6;pointer-events:none}
+.btn.busy::after{content:"";width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rc-foot{display:flex;gap:10px;margin-top:16px}
+.rc-foot .btn{flex:1}
+.rc-foot .btn.primary{flex:2}
+.fe-h{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 8px;font-weight:600}
+.fe-checks .row{padding:9px 0}
+.fe-checks .row-main b{font-weight:500;font-size:13.5px}
+/* el aviso flotante no debe tapar el carrito ni los botones del modal */
+body.lock #toasts{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
+
+/* ---------- tirilla POS (80 mm) ---------- */
+.ticket-wrap{background:var(--line2);border-radius:14px;padding:14px;display:flex;justify-content:center}
+.ticket{width:100%;max-width:300px;background:#fff;color:#111;padding:14px 12px;font:12px/1.35 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;box-shadow:0 1px 3px rgba(0,0,0,.08);border-radius:4px;font-variant-numeric:tabular-nums}
+.tk-c{text-align:center;overflow-wrap:anywhere}
+.tk-b{font-weight:700}
+.tk-lg{font-size:13.5px}
+.tk-xl{font-size:15px}
+.tk-soft{color:#555;font-size:11px}
+.tk-mono{font-size:9.5px;color:#444;word-break:break-all;line-height:1.25}
+.tk-kv{display:flex;justify-content:space-between;gap:10px}
+.tk-kv>span{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.tk-kv>span:last-child{text-align:right}
+.tk-it{margin:3px 0}
+.tk-hr{border-top:1px dashed #999;margin:7px 0}
+.tk-logo{width:56px;height:56px;object-fit:contain;margin:0 auto 4px;display:block}
+.tk-qr{width:118px;height:118px;display:block;margin:8px auto 4px}
+.tk-demo{border:1.5px solid #b42318;color:#b42318;font-weight:700;font-size:10px;text-align:center;padding:4px 6px;border-radius:4px;margin:6px 0 2px}
+.tk-sign{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:4px}
+#print-root{display:none}
+@media print{
+  @page{margin:3mm}
+  body.printing{background:#fff}
+  body.printing>*:not(#print-root){display:none!important}
+  body.printing #print-root{display:block}
+  body.printing .ticket{width:74mm;max-width:none;box-shadow:none;padding:0;border-radius:0;font-size:11px}
+  .tk-demo,.tk-qr{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

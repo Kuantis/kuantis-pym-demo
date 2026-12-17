@@ -1,6 +1,6 @@
 /* Service worker de la demo: network-first con respaldo en caché para abrir sin conexión. */
-const CACHE = 'kpym-v1';
-const FILES = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'kpym-v2'; // subir la versión en cada publicación para que los usuarios reciban los cambios
+const FILES = ['./', './index.html', './styles.css', './app.js', './pos.js', './vendor/qrcode.js', './vendor/jspdf.umd.min.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/kuantis-k-128.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

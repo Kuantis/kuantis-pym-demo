@@ -4,7 +4,7 @@
    - Rutas por hash: #/inicio, #/caja, ... y #/sa/... para el superadmin. */
 
 const KEY = 'kpym_demo_v1';
-const DBV = 2; // subir este número fuerza a recargar los datos de ejemplo en todos los navegadores
+const DBV = 3; // subir este número fuerza a recargar los datos de ejemplo en todos los navegadores
 const GKEY = 'kpym_gemini';
 
 /* ================= utilidades ================= */
@@ -37,6 +37,8 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 
 /* ================= iconos ================= */
 const ICONS = {
+  print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+  receipt: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
   arqueo: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
@@ -78,6 +80,9 @@ const KUANTIS = {
   wa: 'https://wa.me/573167648439', instagram: 'https://www.instagram.com/kuantisdev/', city: 'Bucaramanga, Santander · Colombia',
 };
 const waKuantis = text => `${KUANTIS.wa}?text=${encodeURIComponent(text)}`;
+// Firma de autoría: logo de Kuantis + enlace a kuantisdev.com. Se muestra en el login, al pie de cada pantalla, en el menú y en la tirilla.
+const kuantisLogo = (cls = '') => `<img class="k-logo ${cls}" src="${KUANTIS_LOGO}" alt="Kuantis" width="34" height="34">`;
+const kuantisSign = (cls = '') => `<a class="k-sign ${cls}" href="${KUANTIS.web}" target="_blank" rel="noopener" title="Kuantis PyM es un producto de Kuantis · kuantisdev.com"><img src="${KUANTIS_LOGO}" alt="" width="18" height="18"><span>Creado por <b>kuantisdev</b></span></a>`;
 const kuantisContact = () => `<div class="tags" style="margin-top:8px"><a class="btn sm" href="${waKuantis('Hola Kuantis, necesito soporte con Kuantis PyM.')}" target="_blank" rel="noopener">${ic('msg')} WhatsApp</a><a class="btn sm ghost" href="mailto:${KUANTIS.email}">${esc(KUANTIS.email)}</a><a class="btn sm ghost" href="${KUANTIS.web}" target="_blank" rel="noopener">kuantisdev.com</a></div>`;
 
 /* ================= catálogo ================= */
@@ -190,14 +195,26 @@ function seed() {
   };
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
   const start = addDays(TODAY, -60);
+  // Datos del emisor para la tirilla y la futura facturación electrónica (ejemplo, no son reales).
+  const FE_SEED = {
+    t1: { razonSocial: 'Panadería La Espiga S.A.S.', address: 'Cra. 13 # 45-21, Chapinero', email: 'facturacion@laespiga.demo', ciiu: '1081 · Elaboración de productos de panadería' },
+    t2: { razonSocial: 'Carlos Mejía Restrepo', address: 'Cl. 10 # 38-15, El Poblado', email: 'facturas@estilourbano.demo', ciiu: '9602 · Peluquería y otros tratamientos de belleza' },
+    t3: { razonSocial: 'Spa Bella Piel S.A.S.', address: 'Av. 6N # 23-40, Granada', email: 'facturacion@bellapiel.demo', ciiu: '9602 · Peluquería y otros tratamientos de belleza' },
+  };
+  // Tarifa de IVA de ejemplo: alimentos básicos excluidos (0 %), el resto 19 %. Precios con IVA incluido.
+  const IVA0 = ['Pan tajado integral', 'Pan de bono', 'Mogolla chicharrona', 'Leche entera 1 L'];
 
   for (const def of defs) {
     const t = { active: true, ...def.t, settings: { ...DEFAULT_SETTINGS, ...def.t.settings } };
     const d = { seq: 1000, products: [], movements: [], sales: [], expenses: [], cashOut: [], services: [], appts: [], cash: { open: false }, cashHistory: [], chat: [], log: [] };
+    t.fe = { ...FE_SEED[t.id] };
     db.tenants.push(t); db.data[t.id] = d;
     const stock = {}, avg = {};
-    def.products.forEach((p, i) => d.products.push({ id: `${t.id}p${i + 1}`, sku: `SKU-${101 + i}`, name: p[0], unit: p[1], price: p[2], cost: p[3], min: p[4] }));
-    def.services.forEach((s, i) => d.services.push({ id: `${t.id}s${i + 1}`, name: s[0], dur: s[1], price: s[2] }));
+    def.products.forEach((p, i) => d.products.push({ id: `${t.id}p${i + 1}`, sku: `SKU-${101 + i}`, name: p[0], unit: p[1], price: p[2], cost: p[3], min: p[4], iva: IVA0.includes(p[0]) ? 0 : 19 }));
+    def.services.forEach((s, i) => d.services.push({ id: `${t.id}s${i + 1}`, name: s[0], dur: s[1], price: s[2], iva: 19 }));
+    // Clientes frecuentes identificados: algunas ventas salen a su nombre y otras como factura electrónica.
+    const book = Array.from({ length: 5 }, () => { const n = pick(CLIENTS); return { type: 'CC', num: String(ri(10000000, 1099999999)), name: n, email: norm(n).replace(/[^a-z]+/g, '.') + '@correo.demo', phone: phone(), regime: '49' }; });
+    book.push({ type: 'NIT', num: String(ri(900100000, 901999999)), name: 'Inversiones Andinas S.A.S.', email: 'compras@andinas.demo', phone: phone(), regime: '48' });
     const dem = def.products.map(p => p[5]);
     const dsum = dem.reduce((a, b) => a + b, 0) || 1;
     const unitsDay = Math.max(2, (def.sales[0] + def.sales[1]) / 2 * 2.6);
@@ -210,6 +227,8 @@ function seed() {
     };
     const mkSale = (date, time, items, ses) => {
       const s = { id: uid('v'), no: 'V-' + (++d.seq), date, time, items, total: sum(items, i => i.qty * i.price), method: pickW(['efectivo', 'tarjeta', 'transferencia'], def.pay), session: ses, by: def.cashier };
+      const known = R() < 0.18;
+      fiscalize(t, d, s, { client: known ? pick(book) : null, docType: known && R() < 0.5 ? 'fe' : 'pos', received: Math.ceil(s.total / 10000) * 10000 });
       items.filter(i => i.kind === 'p').forEach(i => { stock[i.id] -= i.qty; d.movements.push({ id: uid('m'), pid: i.id, date, time, type: 'out', concept: `Venta ${s.no}`, qty: i.qty }); });
       d.sales.push(s);
       return s;
@@ -252,8 +271,8 @@ function seed() {
           const a = { id: uid('a'), date: day, time, sid: ev.sv.id, client: pick(CLIENTS), phone: phone(), status: ev.st, remind: true, reminded: ev.st === 'done' || isToday || (k === 1 && R() < 0.35) };
           d.appts.push(a);
           if (ev.st === 'done') {
-            const items = [{ kind: 's', id: ev.sv.id, name: ev.sv.name, qty: 1, price: ev.sv.price, cost: 0 }];
-            if (d.products.length && R() < 0.18) { const p = pick(d.products); if (stock[p.id] > 0) items.push({ kind: 'p', id: p.id, name: p.name, qty: 1, price: p.price, cost: Math.round(avg[p.id]) }); }
+            const items = [{ kind: 's', id: ev.sv.id, name: ev.sv.name, qty: 1, price: ev.sv.price, iva: ev.sv.iva, cost: 0 }];
+            if (d.products.length && R() < 0.18) { const p = pick(d.products); if (stock[p.id] > 0) items.push({ kind: 'p', id: p.id, name: p.name, qty: 1, price: p.price, iva: p.iva, cost: Math.round(avg[p.id]) }); }
             a.saleId = mkSale(day, time, items, ses).id;
           }
           continue;
@@ -264,7 +283,7 @@ function seed() {
           const p = pickW(d.products, dem);
           if (items.some(x => x.id === p.id)) continue;
           const q = Math.min(ri(1, 2), stock[p.id]);
-          if (q > 0) items.push({ kind: 'p', id: p.id, name: p.name, qty: q, price: p.price, cost: Math.round(avg[p.id]) });
+          if (q > 0) items.push({ kind: 'p', id: p.id, name: p.name, qty: q, price: p.price, iva: p.iva, cost: Math.round(avg[p.id]) });
         }
         if (items.length) mkSale(day, time, items, ses);
       }
@@ -305,7 +324,7 @@ function seed() {
 }
 
 function emptyData(withServices) {
-  return { seq: 1000, products: [], movements: [], sales: [], expenses: [], cashOut: [], services: withServices ? [{ id: uid('s'), name: 'Servicio estándar', dur: 30, price: 30000 }] : [], appts: [], cash: { open: false }, cashHistory: [], chat: [], log: [] };
+  return { seq: 1000, products: [], movements: [], sales: [], expenses: [], cashOut: [], services: withServices ? [{ id: uid('s'), name: 'Servicio estándar', dur: 30, price: 30000, iva: 19 }] : [], appts: [], cash: { open: false }, cashHistory: [], chat: [], log: [] };
 }
 
 /* ================= estado ================= */
@@ -572,10 +591,10 @@ function animateView() {
   countUp(root);
 }
 
-function meter(label, used, limit, unit) {
+function meter(label, used, limit, unit, note) {
   const p = limit ? used / limit : 0;
   const cls = p >= 1 ? 'danger' : p >= 0.8 ? 'warn' : '';
-  const msg = p >= 1 ? 'Límite alcanzado: el módulo queda en pausa hasta ampliar el plan.' : p >= 0.8 ? `Quedan ${num(limit - used)} ${unit}. Se acerca al límite.` : `${pct(p)} usado este mes`;
+  const msg = note && p < 0.8 ? note : p >= 1 ? 'Límite alcanzado: el módulo queda en pausa hasta ampliar el plan.' : p >= 0.8 ? `Quedan ${num(limit - used)} ${unit}. Se acerca al límite.` : `${pct(p)} usado este mes`;
   return `<div class="meter ${cls}"><div class="meter-top"><span>${label}</span><b>${num(used)} / ${num(limit)}</b></div><div class="meter-track"><div style="width:${Math.min(100, p * 100)}%"></div></div><small>${msg}</small></div>`;
 }
 function mini(used, limit) {
@@ -643,9 +662,9 @@ function confirmBox(title, html, ok, fn, danger) { wizard({ title, finishLabel: 
 
 /* ================= login ================= */
 function loginView() {
-  const accs = DB.users.map(u => { const t = DB.tenants.find(x => x.id === u.tenantId); return `<button class="acc" data-act="fill-login" data-email="${esc(u.email)}">${t ? logoHtml(t, 'sm') : '<span class="logo sm" style="background:#15171a">K</span>'}<div><b>${esc(t ? t.name : 'Kuantis · todos los negocios')}</b><small>${esc(u.email)}</small></div><span class="badge">${ROLE[u.role]}</span></button>`; }).join('');
+  const accs = DB.users.map(u => { const t = DB.tenants.find(x => x.id === u.tenantId); return `<button class="acc" data-act="fill-login" data-email="${esc(u.email)}">${t ? logoHtml(t, 'sm') : kuantisLogo('sm')}<div><b>${esc(t ? t.name : 'Kuantis · todos los negocios')}</b><small>${esc(u.email)}</small></div><span class="badge">${ROLE[u.role]}</span></button>`; }).join('');
   return `<div class="login"><div class="login-card">
-    <div class="brand" style="padding:0"><span class="logo" style="background:#15171a">K</span><div><b>Kuantis PyM</b><small>Gestión modular para negocios</small></div></div>
+    <div class="brand" style="padding:0">${kuantisLogo()}<div><b>Kuantis PyM</b><small>Gestión modular para negocios</small></div></div>
     <h1>Ingresa a tu negocio</h1>
     <p class="lead">Tu usuario define a qué negocio entras. Cada negocio ve solo sus datos.</p>
     <form data-form="login" novalidate>
@@ -656,7 +675,8 @@ function loginView() {
     </form>
     <div class="demo"><div class="demo-l">Cuentas de demostración · contraseña demo1234</div>${accs}</div>
     <button class="link" data-act="reset-demo">Restablecer datos de la demo</button>
-    <p class="muted" style="font-size:12.5px;text-align:center;margin:14px 0 0">Un producto de <a href="${KUANTIS.web}" target="_blank" rel="noopener"><b>Kuantis</b></a> · ${esc(KUANTIS.tagline)}<br>${esc(KUANTIS.city)} · <a href="${waKuantis('Hola Kuantis, quiero conocer Kuantis PyM para mi negocio.')}" target="_blank" rel="noopener">WhatsApp</a> · <a href="${KUANTIS.instagram}" target="_blank" rel="noopener">Instagram</a></p>
+    <div class="login-sign">${kuantisSign()}</div>
+    <p class="muted" style="font-size:12.5px;text-align:center;margin:8px 0 0">${esc(KUANTIS.tagline)}<br>${esc(KUANTIS.city)} · <a href="${waKuantis('Hola Kuantis, quiero conocer Kuantis PyM para mi negocio.')}" target="_blank" rel="noopener">WhatsApp</a> · <a href="${KUANTIS.instagram}" target="_blank" rel="noopener">Instagram</a></p>
   </div></div>`;
 }
 function doLogin(email, pass) {
@@ -689,7 +709,7 @@ function shell({ pages, ids, active, content, color, brand, sub, banner = '', lo
     </aside>
     <div class="content">${banner}
       <header class="top"><div class="top-l">${logo('top-brand')}<div><b>${esc(pages[activeKey].name)}</b><small>${esc(brand)}</small></div></div><button class="me-btn" data-act="more" aria-label="Abrir menú">${esc(initials(u.name))}</button></header>
-      <main class="main" id="main">${content}</main>
+      <main class="main" id="main">${content}<footer class="app-foot">${kuantisSign()}</footer></main>
     </div>
     <nav class="bottom" aria-label="Navegación">${bottom.map(id => link(id, true)).join('')}${prio.length > 5 ? `<button class="bn ${bottom.includes(activeKey) ? '' : 'on'}" data-act="more">${ic('more')}<span>Más</span></button>` : ''}</nav>
   </div>`;
@@ -721,7 +741,7 @@ function renderView() {
     const content = page === 'negocio' ? PSA.negocio(id) : (PSA[page] || PSA.inicio)();
     const ids = Object.keys(PAGES_SA);
     NAV = { pages: PAGES_SA, ids, active: PAGES_SA[key] ? key : 'sa/inicio' };
-    app.innerHTML = shell({ pages: PAGES_SA, ids, active: NAV.active, content, color: '#15171a', brand: 'Kuantis PyM', sub: 'Superadmin · kuantisdev.com' });
+    app.innerHTML = shell({ pages: PAGES_SA, ids, active: NAV.active, content, color: '#15171a', brand: 'Kuantis PyM', sub: 'Superadmin · kuantisdev.com', logo: cls => kuantisLogo(cls) });
     return;
   }
   const t = T();
@@ -782,13 +802,13 @@ P.caja = () => {
   }
   const cs = cashSummary(d);
   const rows = [
-    ...cs.sales.map(s => ({ t: s.time, title: s.items.map(i => `${i.qty}× ${i.name}`).join(', '), sub: `${s.no} · ${METHOD[s.method]}`, v: s.total })),
-    ...cs.outs.map(o => ({ t: o.time, title: o.concept, sub: 'Egreso de caja menor', v: -o.amount })),
-  ].sort((a, b) => b.t.localeCompare(a.t));
+    ...cs.sales.map(s => ({ t: s.time, k: Number(s.no.slice(2)), id: s.doc ? s.id : null, title: s.items.map(i => `${i.qty}× ${i.name}`).join(', '), sub: `${s.doc ? s.doc.full : s.no} · ${METHOD[s.method]}${s.client && !isCF(s.client) ? ' · ' + s.client.name : ''}`, v: s.total })),
+    ...cs.outs.map(o => ({ t: o.time, k: 0, title: o.concept, sub: 'Egreso de caja menor', v: -o.amount })),
+  ].sort((a, b) => b.t.localeCompare(a.t) || b.k - a.k);
   return ph('Caja', `Abierta desde las ${d.cash.time}${d.cash.date !== TODAY ? ' del ' + fmtDate(d.cash.date) : ''} · base ${money(d.cash.base)}`,
     `<button class="btn" data-act="cash-out">${ic('minus')} Egreso</button>${has('arqueo') ? `<button class="btn" data-act="arqueo">${ic('arqueo')} Arqueo y cierre</button>` : `<button class="btn" data-act="cash-close">Cerrar caja</button>`}<button class="btn primary" data-act="sale-new">${ic('plus')} Nueva venta</button>`)
     + `<div class="kpis">${kpi('Efectivo esperado', money(cs.expected), 'Base + efectivo − egresos', 'pos')}${kpi('Ventas del turno', money(cs.total), `${cs.sales.length} ventas`)}${kpi('Tarjeta', money(cs.by.tarjeta))}${kpi('Transferencias', money(cs.by.transferencia), 'Nequi · Daviplata · Bancolombia')}</div>`
-    + `<section class="card"><div class="card-h"><h2>Movimientos del turno</h2><span class="badge">${rows.length}</span></div>${rows.length ? `<div class="list">${rows.slice(0, 60).map(r => `<div class="row"><div class="row-main"><b>${esc(r.title)}</b><small>${r.t} · ${esc(r.sub)}</small></div><span class="amt ${r.v < 0 ? 'neg' : ''}">${r.v < 0 ? '−' + money(-r.v) : money(r.v)}</span></div>`).join('')}</div>` : empty('cash', 'Aún no hay ventas en este turno', 'Registra la primera venta en 3 pasos.', `<button class="btn primary" data-act="sale-new">Nueva venta</button>`)}</section>`;
+    + `<section class="card"><div class="card-h"><h2>Movimientos del turno</h2><span class="badge">${rows.length}</span></div>${cs.sales.length ? '<p class="muted card-hint">Toca una venta para ver, imprimir o reenviar su tirilla.</p>' : ''}${rows.length ? `<div class="list">${rows.slice(0, 60).map(r => { const inner = `<div class="row-main"><b>${esc(r.title)}</b><small>${r.t} · ${esc(r.sub)}</small></div><span class="amt ${r.v < 0 ? 'neg' : ''}">${r.v < 0 ? '−' + money(-r.v) : money(r.v)}</span>`; return r.id ? `<button class="row tap" data-act="rcpt-open" data-id="${r.id}" title="Ver tirilla">${inner}${ic('receipt', 'row-ic')}</button>` : `<div class="row">${inner}</div>`; }).join('')}</div>` : empty('cash', 'Aún no hay ventas en este turno', 'Registra la primera venta en 3 pasos.', `<button class="btn primary" data-act="sale-new">Nueva venta</button>`)}</section>`;
 };
 
 P.arqueo = () => {
@@ -809,7 +829,7 @@ function invList() {
     const k = kardex(d, p.id);
     const st = k.qty <= 0 ? ['danger', 'Agotado'] : k.qty <= p.min ? ['warn', 'Bajo'] : ['ok', 'OK'];
     const m = p.price ? (p.price - k.avg) / p.price : 0;
-    return `<button class="row tap" data-act="open-kardex" data-id="${p.id}"><div class="row-main"><b>${esc(p.name)}</b><small>${p.sku} · ${money(p.price)} · costo ${money(k.avg)} · margen ${pct(m)}</small></div><div class="row-side"><b>${num(k.qty)} <small>${esc(p.unit)}</small></b><span class="badge ${st[0]}">${st[1]} · mín ${p.min}</span></div></button>`;
+    return `<button class="row tap" data-act="open-kardex" data-id="${p.id}"><div class="row-main"><b>${esc(p.name)}</b><small>${p.sku} · ${money(p.price)} · ${p.iva ? 'IVA ' + p.iva + '%' : 'sin IVA'} · costo ${money(k.avg)} · margen ${pct(m)}</small></div><div class="row-side"><b>${num(k.qty)} <small>${esc(p.unit)}</small></b><span class="badge ${st[0]}">${st[1]} · mín ${p.min}</span></div></button>`;
   }).join('');
 }
 P.inventario = () => {
@@ -947,6 +967,7 @@ P.config = () => {
   h += brandCard();
   h += `<section class="card"><div class="card-h"><h2>Datos del negocio</h2></div><div class="fgrid">${inp('Nombre comercial', 'name')}${inp('NIT', 'nit')}${inp('Ciudad', 'city')}${inp('WhatsApp del negocio', 'phone', 'tel')}</div></section>`;
   h += `<section class="card"><div class="card-h"><h2>Operación</h2></div><div class="fgrid">${inp('Hora de apertura', 'settings.open', 'time')}${inp('Hora de cierre', 'settings.close', 'time')}${has('caja') ? inp('Base de caja sugerida', 'settings.cashBase', 'number', 'inputmode="numeric" min="0" step="1000"') : ''}${has('resultados') ? inp('Provisión de impuestos (%)', 'settings.taxProv', 'number', 'min="0" max="50" step="0.5"') : ''}</div></section>`;
+  if (has('caja')) h += feCard();
   if (has('agenda')) h += `<section class="card"><div class="card-h"><h2>Servicios y agenda</h2><button class="btn sm" data-act="svc-new">${ic('plus')} Servicio</button></div>
       <div class="field"><label>Intervalo de agenda</label><select data-cfg="settings.slot" data-num="1">${[15, 30, 60].map(v => `<option value="${v}" ${Number(s.slot) === v ? 'selected' : ''}>${v} minutos</option>`).join('')}</select></div>
       <div class="list">${d.services.map(x => `<div class="row"><div class="row-main"><b>${esc(x.name)}</b><small>${x.dur} min · ${money(x.price)}</small></div><button class="icon-btn" data-act="svc-del" data-id="${x.id}" aria-label="Eliminar ${esc(x.name)}">${ic('trash')}</button></div>`).join('') || '<div class="empty sm">Sin servicios.</div>'}</div></section>`;
@@ -963,6 +984,25 @@ P.config = () => {
   h += `</div></div>`;
   return h;
 };
+
+// Datos fiscales del emisor y resoluciones DIAN. Los campos quedan listos para la integración con el proveedor tecnológico.
+function feCard() {
+  const t = T(), d = D(), f = feOf(t);
+  const inp = (label, key, type = 'text', attrs = '') => `<div class="field"><label>${label}</label><input type="${type}" data-cfg="fe.${key}" ${type === 'number' ? 'data-num="1"' : ''} value="${esc(f[key] ?? '')}" ${attrs}></div>`;
+  const used = k => Math.max(0, (d.docSeq?.[k] || 0) - (Number(f[k + 'From']) || 1) + 1);
+  const range = k => { const tot = Math.max(1, Number(f[k + 'To']) - Number(f[k + 'From']) + 1), u = used(k), days = Math.round((dateObj(f[k + 'ValidTo']) - dateObj(TODAY)) / 864e5);
+    return meter(`${DOCS[k].short} · ${esc(f[k + 'Prefix'])}`, u, tot, 'números', `${pct(u / tot)} del rango autorizado · siguiente ${esc(f[k + 'Prefix'])}-${Math.max(Number(f[k + 'From']) - 1, d.docSeq?.[k] || 0) + 1}`) + (days < 0 ? '<p class="note t-danger">La resolución está vencida: solicita una nueva en la DIAN antes de seguir facturando.</p>' : days <= 30 ? `<p class="note">La resolución vence en ${days} días.</p>` : ''); };
+  const checks = [['Datos del emisor completos', !!(t.nit && f.razonSocial && f.address && f.email)], ['Resolución de numeración registrada', !!(f.posRes && f.feRes)], ['Habilitación como facturador electrónico ante la DIAN', false], ['Proveedor tecnológico y certificado de firma digital', false], ['Set de pruebas aprobado por la DIAN', false]];
+  return `<section class="card"><div class="card-h"><h2>Facturación electrónica</h2><span class="badge warn">Integración pendiente</span></div>
+    <p class="muted" style="font-size:13.5px">Hoy cada venta genera su tirilla con estos datos y la marca <b>“DEMO · sin validez fiscal”</b>. Cuando se conecte el proveedor tecnológico, los documentos se transmitirán a la DIAN sin cambiar la forma de vender.</p>
+    <h3 class="fe-h">Emisor</h3><div class="fgrid">${inp('Razón social', 'razonSocial')}<div class="field"><label>Responsabilidad frente al IVA</label><select data-cfg="fe.regime">${Object.entries(REGIMES).map(([k, v]) => `<option value="${k}" ${f.regime === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>${inp('Dirección', 'address')}${inp('Correo de facturación', 'email', 'email')}${inp('Actividad económica (CIIU)', 'ciiu')}${inp('Caja o terminal POS', 'terminal')}</div>
+    <h3 class="fe-h">Resolución · documento equivalente POS</h3><div class="fgrid">${inp('Número de resolución', 'posRes', 'text', 'inputmode="numeric"')}${inp('Fecha de la resolución', 'posResDate', 'date')}${inp('Prefijo', 'posPrefix', 'text', 'maxlength="4"')}${inp('Vigente hasta', 'posValidTo', 'date')}${inp('Desde el número', 'posFrom', 'number', 'min="1"')}${inp('Hasta el número', 'posTo', 'number', 'min="1"')}</div>
+    <h3 class="fe-h">Resolución · factura electrónica de venta</h3><div class="fgrid">${inp('Número de resolución', 'feRes', 'text', 'inputmode="numeric"')}${inp('Fecha de la resolución', 'feResDate', 'date')}${inp('Prefijo', 'fePrefix', 'text', 'maxlength="4"')}${inp('Vigente hasta', 'feValidTo', 'date')}${inp('Desde el número', 'feFrom', 'number', 'min="1"')}${inp('Hasta el número', 'feTo', 'number', 'min="1"')}</div>
+    <h3 class="fe-h">Uso de la numeración</h3>${range('pos')}${range('fe')}
+    <h3 class="fe-h">Para activar la facturación electrónica</h3><div class="list fe-checks">${checks.map(([l, ok]) => `<div class="row"><span class="badge ${ok ? 'ok' : ''}">${ok ? 'Listo' : 'Pendiente'}</span><div class="row-main"><b>${l}</b></div></div>`).join('')}</div>
+    ${inp('Proveedor tecnológico', 'provider')}
+  </section>`;
+}
 
 /* ================= páginas del superadmin ================= */
 const PSA = {};
@@ -1035,14 +1075,17 @@ function cashOpenWizard(then) {
 }
 
 function saleWizard() {
-  const d = D();
+  const t = T(), d = D();
   if (!d.products.length && !d.services.length) return toast('Primero crea productos o servicios.', 'err');
   const C = [
-    ...d.products.map(p => ({ kind: 'p', id: p.id, name: p.name, price: p.price, stock: stockOf(d, p.id), meta: `${p.sku} · ${p.unit}` })),
-    ...d.services.map(s => ({ kind: 's', id: s.id, name: s.name, price: s.price, stock: 99, meta: `Servicio · ${s.dur} min` })),
+    ...d.products.map(p => ({ kind: 'p', id: p.id, name: p.name, price: p.price, iva: p.iva ?? 19, stock: stockOf(d, p.id), meta: `${p.sku} · ${p.unit}` })),
+    ...d.services.map(s => ({ kind: 's', id: s.id, name: s.name, price: s.price, iva: s.iva ?? 19, stock: 99, meta: `Servicio · ${s.dur} min` })),
   ];
   const lines = s => C.filter(c => s.cart[c.id] > 0).map(c => ({ ...c, qty: s.cart[c.id] }));
   const total = s => sum(lines(s), l => l.qty * l.price);
+  // Clientes identificados en ventas anteriores, para elegirlos con un toque.
+  const recent = [];
+  [...d.sales].reverse().forEach(x => { if (x.client && !isCF(x.client) && !recent.some(r => r.num === x.client.num) && recent.length < 4) recent.push(x.client); });
   const listHtml = s => {
     const q = norm(s.q || '');
     const items = C.filter(c => !q || norm(c.name).includes(q));
@@ -1051,21 +1094,62 @@ function saleWizard() {
   };
   const barHtml = s => { const l = lines(s); return l.length ? `<span>${sum(l, 'qty')} ítem${sum(l, 'qty') > 1 ? 's' : ''}</span><b>${money(total(s))}</b>` : `<span class="muted">Carrito vacío</span><b>${money(0)}</b>`; };
   const quick = tot => [...new Set([tot, Math.ceil(tot / 10000) * 10000, Math.ceil(tot / 50000) * 50000, 100000].filter(v => v >= tot))].slice(0, 4);
+  const client = s => (s.cmode === 'id' ? { type: s.c.type, num: String(s.c.num).replace(s.c.type === 'PAS' ? /\s/g : /\D/g, ''), name: String(s.c.name).trim(), email: String(s.c.email).trim(), phone: String(s.c.phone).trim(), regime: s.c.regime } : { ...CF, phone: String(s.cfPhone).trim() });
+  const docType = s => (s.cmode === 'id' && s.fe ? 'fe' : 'pos');
+  const taxRows = s => { const tx = taxesOf(lines(s)); return `<div><dt>Subtotal sin IVA</dt><dd>${money(tx.base)}</dd></div>${tx.rows.map(r => `<div><dt>${r.rate ? `IVA ${r.rate}%` : 'Exento / excluido'}</dt><dd>${r.rate ? money(r.iva) : money(r.base)}</dd></div>`).join('')}<div class="strong"><dt>Total</dt><dd>${money(tx.total)}</dd></div>`; };
+  const clientHtml = s => {
+    if (s.cmode !== 'id') return `<p class="note">Se emite un <b>tiquete POS</b> a nombre de <b>Consumidor final</b> (CC 222222222222), como lo permite la DIAN cuando el cliente no pide factura.</p>
+      <div class="field"><label for="cfp">Celular para enviarle la tirilla <span class="muted">(opcional)</span></label><input id="cfp" type="tel" inputmode="tel" data-f="cfPhone" value="${esc(s.cfPhone)}" placeholder="300 123 4567" autocomplete="off"></div>`;
+    const c = s.c;
+    return `${recent.length ? `<div class="field"><span class="lbl">Clientes recientes</span><div class="chips">${recent.map((r, i) => `<button type="button" class="chip ${c.num === r.num ? 'on' : ''}" data-act="m:client" data-i="${i}">${esc(r.name.split(' ').slice(0, 2).join(' '))}</button>`).join('')}</div></div>` : ''}
+      <div class="fgrid"><div class="field"><label for="ct">Tipo de documento</label><select id="ct" data-f="c.type">${Object.entries(ID_TYPES).map(([k, v]) => `<option value="${k}" ${c.type === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+      <div class="field"><label for="cn">Número <span class="muted" id="cdv">${c.type === 'NIT' && c.num ? 'DV ' + nitDV(c.num) : ''}</span></label><input id="cn" data-f="c.num" inputmode="${c.type === 'PAS' ? 'text' : 'numeric'}" value="${esc(c.num)}" autocomplete="off"></div></div>
+      <div class="field"><label for="cnm">${c.type === 'NIT' ? 'Razón social' : 'Nombre completo'}</label><input id="cnm" data-f="c.name" value="${esc(c.name)}" autocomplete="off"></div>
+      <div class="fgrid"><div class="field"><label for="cem">Correo ${s.fe ? '' : '<span class="muted">(opcional)</span>'}</label><input id="cem" type="email" data-f="c.email" value="${esc(c.email)}" placeholder="cliente@correo.com" autocomplete="off"></div>
+      <div class="field"><label for="cph">Celular <span class="muted">(opcional)</span></label><input id="cph" type="tel" inputmode="tel" data-f="c.phone" value="${esc(c.phone)}" placeholder="300 123 4567" autocomplete="off"></div></div>
+      <div class="field"><label for="crg">Responsabilidad frente al IVA</label><select id="crg" data-f="c.regime">${Object.entries(REGIMES).map(([k, v]) => `<option value="${k}" ${c.regime === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div class="mod-row" style="padding:10px 0 0"><div class="mod-ic">${ic('list')}</div><div class="row-main"><b>El cliente pide factura electrónica</b><small>${s.fe ? 'Se numera con la resolución de factura y se envía al correo del cliente.' : 'Si no, se emite tiquete POS a su nombre.'}</small></div>${swBtn(!!s.fe, 'm:fe', '', 'Factura electrónica')}</div>`;
+  };
   wizard({
-    title: 'Nueva venta', finishLabel: 'Registrar venta', state: { cart: {}, q: '', method: 'efectivo', received: 0 },
+    title: 'Nueva venta', finishLabel: 'Registrar venta',
+    state: { cart: {}, q: '', method: 'efectivo', received: 0, cmode: 'cf', cfPhone: '', fe: false, c: { type: 'CC', num: '', name: '', email: '', phone: '', regime: '49' } },
     steps: [
       { label: 'Productos', view: s => `<div class="search">${ic('search')}<input data-f="q" placeholder="Buscar producto o servicio" value="${esc(s.q)}" autocomplete="off" aria-label="Buscar"></div><div id="plist" class="pick-list">${listHtml(s)}</div><div class="cart-bar" id="cartbar">${barHtml(s)}</div>`,
         live: (r, s) => { const pl = r.querySelector('#plist'); if (pl) pl.innerHTML = listHtml(s); },
         valid: s => lines(s).length ? null : 'Agrega al menos un producto o servicio.' },
+      { label: 'Cliente', view: s => `<div class="field"><div class="seg">${[['cf', 'Consumidor final'], ['id', 'Cliente identificado']].map(([k, v]) => `<button type="button" class="${s.cmode === k ? 'on' : ''}" data-act="m:set" data-k="cmode" data-v="${k}">${v}</button>`).join('')}</div></div>${clientHtml(s)}`,
+        live: (r, s) => {
+          if (s._type && s._type !== s.c.type) { s._type = s.c.type; return redrawBody(); } // cambia etiquetas y teclado según el tipo
+          s._type = s.c.type;
+          const dv = r.querySelector('#cdv'); if (dv) dv.textContent = s.c.type === 'NIT' && s.c.num ? 'DV ' + nitDV(s.c.num) : '';
+        },
+        valid: s => {
+          if (s.cmode !== 'id') return phoneOk(s.cfPhone) ? null : 'El celular debe tener 10 dígitos y empezar por 3.';
+          const c = client(s);
+          if (!(c.type === 'PAS' ? /^[A-Za-z0-9]{5,15}$/ : /^\d{5,15}$/).test(c.num)) return 'Escribe un número de documento válido (solo números, de 5 a 15 dígitos).';
+          if (c.num === CF.num) return 'Ese número es el de consumidor final: elige “Consumidor final”.';
+          if (c.name.length < 3) return c.type === 'NIT' ? 'Escribe la razón social.' : 'Escribe el nombre del cliente.';
+          if (s.fe && !c.email) return 'La factura electrónica se envía al correo del cliente: escríbelo.';
+          if (c.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) return 'Revisa el correo del cliente.';
+          if (!phoneOk(c.phone)) return 'El celular debe tener 10 dígitos y empezar por 3.';
+          return null;
+        } },
       { label: 'Pago', view: s => { const tot = total(s); return `<div class="big-total"><span>Total a pagar</span><b>${money(tot)}</b></div>
           <div class="field"><span class="lbl">Medio de pago</span><div class="seg">${Object.entries(METHOD).map(([k, v]) => `<button type="button" class="${s.method === k ? 'on' : ''}" data-act="m:set" data-k="method" data-v="${k}">${v}</button>`).join('')}</div></div>
           ${s.method === 'efectivo' ? `<div class="field"><label for="recv">Efectivo recibido</label><input id="recv" type="number" inputmode="numeric" min="0" step="100" data-f="received" value="${s.received || ''}" placeholder="${tot}" autofocus></div><div class="chips">${quick(tot).map(v => `<button type="button" class="chip ${s.received === v ? 'on' : ''}" data-act="m:set" data-k="received" data-num="1" data-v="${v}">${v === tot ? 'Exacto' : money(v)}</button>`).join('')}</div><div class="change" id="change"></div>`
             : `<p class="note">${s.method === 'tarjeta' ? 'Cobra en el datáfono y confirma cuando la transacción esté aprobada.' : 'Verifica la transferencia en Nequi, Daviplata o Bancolombia antes de confirmar.'}</p>`}`; },
         live: (r, s) => { const c = r.querySelector('#change'); if (!c) return; const tot = total(s), rec = s.received || tot; c.innerHTML = rec >= tot ? `Cambio a devolver: <b>${money(rec - tot)}</b>` : `<span class="t-danger">Faltan ${money(tot - rec)}</span>`; },
         valid: s => s.method === 'efectivo' && s.received && s.received < total(s) ? 'El efectivo recibido es menor al total.' : null },
-      { label: 'Confirmar', view: s => { const tot = total(s), rec = s.received || tot; return `<div class="big-total"><span>${METHOD[s.method]}</span><b>${money(tot)}</b></div><dl class="dl">${lines(s).map(l => `<div><dt>${l.qty} × ${esc(l.name)}</dt><dd>${money(l.qty * l.price)}</dd></div>`).join('')}${s.method === 'efectivo' ? `<div><dt>Recibido</dt><dd>${money(rec)}</dd></div><div class="strong"><dt>Cambio</dt><dd>${money(rec - tot)}</dd></div>` : ''}</dl><p class="muted" style="font-size:13px">Al confirmar se descuenta el inventario y la venta entra a la caja del turno.</p>`; } },
+      { label: 'Confirmar', view: s => { const tot = total(s), rec = s.received || tot, c = client(s), dt = docType(s), f = feOf(t);
+        return `<div class="big-total"><span>${METHOD[s.method]} · ${DOCS[dt].short}</span><b>${money(tot)}</b></div>
+          <dl class="dl"><div><dt>Cliente</dt><dd>${esc(c.name)}<br><small class="muted">${esc(clientIdLine(c))}</small></dd></div><div><dt>Documento</dt><dd>${DOCS[dt].short} · ${esc(f[dt + 'Prefix'])}-${(Math.max(Number(f[dt + 'From']) - 1, d.docSeq?.[dt] || 0)) + 1}</dd></div></dl>
+          <dl class="dl">${lines(s).map(l => `<div><dt>${l.qty} × ${esc(l.name)} <small class="muted">· ${l.iva ? 'IVA ' + l.iva + '%' : 'Exc.'}</small></dt><dd>${money(l.qty * l.price)}</dd></div>`).join('')}</dl>
+          <dl class="dl">${taxRows(s)}${s.method === 'efectivo' ? `<div><dt>Recibido</dt><dd>${money(rec)}</dd></div><div class="strong"><dt>Cambio</dt><dd>${money(rec - tot)}</dd></div>` : ''}</dl>
+          <p class="muted" style="font-size:13px">Al confirmar se descuenta el inventario, la venta entra a la caja del turno y se genera la tirilla para imprimir o enviar por WhatsApp.</p>`; } },
     ],
     onAct: (a, el, s) => {
+      if (a === 'fe') { s.fe = !s.fe; return; }
+      if (a === 'client') { const r = recent[Number(el.dataset.i)]; s.c = { type: r.type, num: r.num, name: r.name, email: r.email || '', phone: r.phone || '', regime: r.regime || '49' }; return; }
       if (a !== 'qty') return;
       const c = C.find(x => x.id === el.dataset.id);
       s.cart[c.id] = clamp((s.cart[c.id] || 0) + Number(el.dataset.d), 0, c.stock);
@@ -1075,20 +1159,46 @@ function saleWizard() {
       return false;
     },
     finish: s => {
-      const sale = createSale(d, lines(s).map(l => ({ kind: l.kind, id: l.id, name: l.name, qty: l.qty, price: l.price })), s.method);
-      toast(`Venta ${sale.no} registrada${s.method === 'efectivo' && s.received > sale.total ? ' · cambio ' + money(s.received - sale.total) : ''}`);
+      const sale = createSale(d, lines(s).map(l => ({ kind: l.kind, id: l.id, name: l.name, qty: l.qty, price: l.price, iva: l.iva })), s.method, { client: client(s), docType: docType(s), received: s.received });
+      toast(`Venta ${sale.no} registrada${sale.change ? ' · cambio ' + money(sale.change) : ''}`);
+      receiptModal(sale.id, { fresh: true });
     },
   });
 }
 
-function createSale(d, items, method) {
+function createSale(d, items, method, extra = {}) {
   const time = nowTime();
   const sale = { id: uid('v'), no: 'V-' + (++d.seq), date: TODAY, time, items: items.map(i => ({ ...i, cost: i.kind === 'p' ? Math.round(avgOf(d, i.id)) : 0 })), method, session: d.cash.open ? d.cash.id : null, by: me().name };
   sale.total = sum(sale.items, i => i.qty * i.price);
+  fiscalize(T(), d, sale, extra);
   d.sales.push(sale);
   sale.items.filter(i => i.kind === 'p').forEach(i => d.movements.push({ id: uid('m'), pid: i.id, date: TODAY, time, type: 'out', concept: `Venta ${sale.no}`, qty: i.qty }));
   save(); render();
   return sale;
+}
+
+/* ---------- comprobante de la venta: tirilla, impresión, PDF y WhatsApp ---------- */
+function receiptModal(id, { fresh = false } = {}) {
+  const t = T(), s = byId(D().sales, id);
+  if (!s) return toast('No se encontró la venta.', 'err');
+  if (!s.doc) return toast('Esta venta no tiene tirilla (se registró antes de activar la facturación).', 'err');
+  getJsPDF().catch(() => {}); // precarga el generador de PDF mientras el usuario revisa la tirilla
+  const sent = s.sent?.length ? s.sent[s.sent.length - 1] : null;
+  wizard({ title: fresh ? 'Venta registrada' : `${DOCS[s.doc.type].short} ${s.doc.full}`, sub: `${s.no} · ${fmtDate(s.date)} ${s.time} · ${money(s.total)}`, noFoot: true, state: { phone: s.client?.phone || '' },
+    steps: [{ label: '', view: st => `${fresh ? `<div class="rc-ok">${ic('check')}<div><b>${money(s.total)} · ${METHOD[s.method]}</b><small>${DOCS[s.doc.type].short} ${esc(s.doc.full)}${s.change ? ' · cambio ' + money(s.change) : ''}</small></div></div>` : ''}
+      <div class="rc-actions"><button type="button" class="btn" data-act="rcpt-print" data-id="${s.id}">${ic('print')} Imprimir tirilla</button><button type="button" class="btn" data-act="rcpt-pdf" data-id="${s.id}">${ic('download')} Descargar PDF</button></div>
+      <div class="field rc-wa"><label for="rcph">Enviar la tirilla en PDF por WhatsApp</label><div class="rc-wa-row"><input id="rcph" type="tel" inputmode="tel" data-f="phone" value="${esc(st.phone)}" placeholder="Celular del cliente · 300 123 4567" autocomplete="off"><button type="button" class="btn wa" data-act="rcpt-wa" data-id="${s.id}">${ic('msg')} Enviar</button></div>
+        <small class="muted">${sent ? `Enviada por WhatsApp a las ${sent.time}${sent.phone ? ' al +' + esc(sent.phone) : ''}. ` : ''}En el celular se abre el menú Compartir para elegir WhatsApp; en el computador se descarga el PDF y se abre el chat para adjuntarlo.</small></div>
+      <div class="ticket-wrap">${ticketHtml(t, s)}</div>
+      <div class="rc-foot"><button type="button" class="btn ghost" data-act="modal-close">Cerrar</button>${has('caja') && D().cash.open ? `<button type="button" class="btn primary" data-act="sale-again">${ic('plus')} Nueva venta</button>` : ''}</div>` }] });
+}
+const saleOf = el => byId(D().sales, el.dataset.id);
+async function withBusy(el, fn) {
+  if (el.disabled) return;
+  const html = el.innerHTML;
+  el.disabled = true; el.classList.add('busy');
+  try { await fn(); } catch (e) { console.error(e); toast(e.message || 'No se pudo completar la acción.', 'err'); }
+  finally { if (el.isConnected) { el.disabled = false; el.classList.remove('busy'); el.innerHTML = html; } }
 }
 
 function arqueoWizard() {
@@ -1332,7 +1442,7 @@ const A = {
       ${isSA() && DB.session.view ? `<button class="row tap" data-act="sa-exit">${ic('back')}<div class="row-main"><b>Salir del modo supervisión</b><small>Volver al panel de superadmin</small></div></button>` : ''}
       <button class="row tap" data-act="install">${ic('install')}<div class="row-main"><b>Instalar como app</b><small>Acceso directo en tu teléfono (PWA)</small></div></button>
       <button class="row tap" data-act="reset-demo">${ic('reset')}<div class="row-main"><b>Restablecer datos de la demo</b><small>Vuelve a los datos de ejemplo</small></div></button>
-      <button class="row tap" data-act="logout">${ic('logout')}<div class="row-main"><b>Cerrar sesión</b><small>${esc(u.email)}</small></div></button></div>` }] });
+      <button class="row tap" data-act="logout">${ic('logout')}<div class="row-main"><b>Cerrar sesión</b><small>${esc(u.email)}</small></div></button></div><div class="menu-sign">${kuantisSign()}</div>` }] });
   },
   logout: () => { closeModal(); DB.session = null; UI.typing = false; save(); history.replaceState(null, '', location.pathname + location.search); render(); },
   'reset-demo': () => { closeModal(); confirmBox('Restablecer la demo', '<p>Se borran los cambios hechos en este navegador y se cargan de nuevo los datos de ejemplo.</p>', 'Restablecer', () => { localStorage.removeItem(KEY); DB = seed(); save(); history.replaceState(null, '', location.pathname + location.search); render(); toast('Datos de la demo restablecidos'); }, true); },
@@ -1354,6 +1464,24 @@ const A = {
       finish: s => { d.cashOut.push({ id: uid('e'), date: TODAY, time: nowTime(), session: d.cash.id, concept: String(s.concept).trim(), amount: s.amount, category: 'Caja menor' }); save(); render(); toast('Egreso registrado'); } });
   },
   arqueo: () => arqueoWizard(),
+  'sale-again': () => { closeModal(); A['sale-new'](); },
+  'rcpt-open': el => receiptModal(el.dataset.id),
+  'rcpt-print': el => { const s = saleOf(el); if (s) withBusy(el, () => printTicket(T(), s)); },
+  'rcpt-pdf': el => { const s = saleOf(el); if (s) withBusy(el, async () => { downloadBlob(await ticketPdf(T(), s), pdfName(T(), s)); toast('PDF de la tirilla descargado'); }); },
+  'rcpt-wa': el => {
+    const s = saleOf(el), phone = M?.s.phone || '';
+    if (!s) return;
+    if (!phoneOk(phone)) return toast('El celular debe tener 10 dígitos y empezar por 3, o déjalo vacío para elegir el contacto en WhatsApp.', 'err');
+    withBusy(el, async () => {
+      const r = await shareTicketWA(T(), s, phone);
+      if (!r) return; // el usuario cerró el menú Compartir
+      if (phone.trim()) s.client.phone ||= phone.trim();
+      (s.sent ??= []).push({ date: TODAY, time: nowTime(), phone: r.phone, via: r.via });
+      save();
+      toast(r.via === 'share' ? 'Tirilla compartida' : 'PDF descargado: adjúntalo en el chat de WhatsApp que se abrió');
+      receiptModal(s.id);
+    });
+  },
   'cash-close': () => {
     const d = D(), cs = cashSummary(d);
     confirmBox('Cerrar caja', `<dl class="dl"><div><dt>Ventas del turno</dt><dd>${money(cs.total)}</dd></div><div class="strong"><dt>Efectivo esperado</dt><dd>${money(cs.expected)}</dd></div></dl><p class="note">Activa el módulo Arqueo para contar por denominación.</p>`, 'Cerrar caja', () => { d.cashHistory.push({ id: d.cash.id, date: d.cash.date, open: d.cash.time, close: nowTime(), base: d.cash.base, expected: cs.expected, counted: cs.expected, diff: 0, total: cs.total, byMethod: cs.by, note: 'Cierre sin arqueo', by: me().name }); d.cash = { open: false }; save(); render(); toast('Caja cerrada'); });
@@ -1362,13 +1490,14 @@ const A = {
   'open-kardex': el => { if (has('kardex')) { UI.kardexPid = el.dataset.id; location.hash = '#/kardex'; } else if (me().role !== 'cashier') invMoveWizard(el.dataset.id); },
   'prod-new': () => {
     const d = D();
-    wizard({ title: 'Nuevo producto', finishLabel: 'Crear producto', state: { name: '', unit: 'und', price: 0, cost: 0, stock: 0, min: 5 }, steps: [{ label: '', view: s => `<div class="field"><label for="pn">Nombre</label><input id="pn" data-f="name" value="${esc(s.name)}" placeholder="Ej: Pan francés" autofocus></div>
+    wizard({ title: 'Nuevo producto', finishLabel: 'Crear producto', state: { name: '', unit: 'und', price: 0, cost: 0, stock: 0, min: 5, iva: 19 }, steps: [{ label: '', view: s => `<div class="field"><label for="pn">Nombre</label><input id="pn" data-f="name" value="${esc(s.name)}" placeholder="Ej: Pan francés" autofocus></div>
       <div class="fgrid"><div class="field"><label for="pu">Unidad</label><select id="pu" data-f="unit">${['und', 'kg', 'lb', 'porción', 'paquete', 'litro'].map(u => `<option ${s.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select></div><div class="field"><label for="pm">Stock mínimo</label><input id="pm" type="number" inputmode="numeric" min="0" data-f="min" value="${s.min}"></div>
       <div class="field"><label for="pp">Precio de venta</label><input id="pp" type="number" inputmode="numeric" min="0" step="100" data-f="price" value="${s.price || ''}"></div><div class="field"><label for="pc">Costo unitario</label><input id="pc" type="number" inputmode="numeric" min="0" step="10" data-f="cost" value="${s.cost || ''}"></div>
-      <div class="field"><label for="ps">Stock inicial</label><input id="ps" type="number" inputmode="numeric" min="0" data-f="stock" value="${s.stock || ''}"></div></div><div class="change" id="pmargin"></div>`,
+      <div class="field"><label for="ps">Stock inicial</label><input id="ps" type="number" inputmode="numeric" min="0" data-f="stock" value="${s.stock || ''}"></div></div>
+      <div class="field"><span class="lbl">Tarifa de IVA <span class="muted">(el precio de venta ya lo incluye)</span></span><div class="seg">${IVA_RATES.map(r => `<button type="button" class="${s.iva === r ? 'on' : ''}" data-act="m:set" data-k="iva" data-num="1" data-v="${r}">${r ? r + ' %' : 'Exento / excluido'}</button>`).join('')}</div></div><div class="change" id="pmargin"></div>`,
       live: (r, s) => { const e = r.querySelector('#pmargin'); if (e) e.innerHTML = s.price > 0 ? `Margen: <b>${pct((s.price - (s.cost || 0)) / s.price)}</b> · utilidad por unidad <b>${money(s.price - (s.cost || 0))}</b>` : 'Escribe el precio para ver el margen.'; },
       valid: s => String(s.name).trim().length < 2 ? 'Escribe el nombre del producto.' : !(s.price > 0) ? 'Escribe el precio de venta.' : !(s.cost > 0) ? 'Escribe el costo unitario.' : s.cost >= s.price ? 'El costo es igual o mayor al precio: revisa los valores.' : null }],
-      finish: s => { const id = uid('p'); d.products.push({ id, sku: 'SKU-' + (101 + d.products.length), name: String(s.name).trim(), unit: s.unit, price: s.price, cost: s.cost, min: s.min || 0 }); if (s.stock > 0) d.movements.push({ id: uid('m'), pid: id, date: TODAY, time: nowTime(), type: 'in', concept: 'Saldo inicial', qty: s.stock, cost: s.cost }); save(); render(); toast('Producto creado'); } });
+      finish: s => { const id = uid('p'); d.products.push({ id, sku: 'SKU-' + (101 + d.products.length), name: String(s.name).trim(), unit: s.unit, price: s.price, cost: s.cost, min: s.min || 0, iva: s.iva }); if (s.stock > 0) d.movements.push({ id: uid('m'), pid: id, date: TODAY, time: nowTime(), type: 'in', concept: 'Saldo inicial', qty: s.stock, cost: s.cost }); save(); render(); toast('Producto creado'); } });
   },
   'kardex-csv': () => {
     const d = D(), p = byId(d.products, UI.kardexPid) || d.products[0];
@@ -1394,7 +1523,7 @@ const A = {
     const sv = byId(d.services, a.sid) || { id: a.sid, name: 'Servicio', price: 0 };
     if (has('caja') && !d.cash.open) return confirmBox('La caja está cerrada', '<p>Abre la caja para registrar el cobro de la cita.</p>', 'Abrir caja', () => cashOpenWizard());
     wizard({ title: 'Cobrar cita', sub: `${a.client} · ${sv.name}`, finishLabel: 'Cobrar ' + money(sv.price), state: { method: 'efectivo' }, steps: [{ label: '', view: s => `<div class="big-total"><span>${esc(sv.name)}</span><b>${money(sv.price)}</b></div><div class="field"><span class="lbl">Medio de pago</span><div class="seg">${Object.entries(METHOD).map(([k, v]) => `<button type="button" class="${s.method === k ? 'on' : ''}" data-act="m:set" data-k="method" data-v="${k}">${v}</button>`).join('')}</div></div>` }],
-      finish: s => { const sale = createSale(d, [{ kind: 's', id: sv.id, name: sv.name, qty: 1, price: sv.price }], s.method); a.status = 'done'; a.saleId = sale.id; save(); render(); toast(`Cita cobrada · ${sale.no}`); } });
+      finish: s => { const sale = createSale(d, [{ kind: 's', id: sv.id, name: sv.name, qty: 1, price: sv.price, iva: sv.iva ?? 19 }], s.method, { client: { name: `Consumidor final (${a.client})`, phone: a.phone } }); a.status = 'done'; a.saleId = sale.id; save(); render(); toast(`Cita cobrada · ${sale.no}`); receiptModal(sale.id, { fresh: true }); } });
   },
   'appt-cancel': el => { const d = D(), a = byId(d.appts, el.dataset.id); if (!a) return; confirmBox('Cancelar cita', `<p>¿Cancelar la cita de <b>${esc(a.client)}</b> el ${fmtLong(a.date)} a las ${a.time}? El horario queda libre.</p>`, 'Cancelar cita', () => { a.status = 'cancel'; save(); render(); toast('Cita cancelada'); }, true); },
   'appt-remind': el => {
@@ -1428,7 +1557,7 @@ const A = {
     const d = D();
     wizard({ title: 'Nuevo servicio', finishLabel: 'Crear servicio', state: { name: '', dur: 30, price: 0 }, steps: [{ label: '', view: s => `<div class="field"><label for="sn">Nombre</label><input id="sn" data-f="name" value="${esc(s.name)}" placeholder="Ej: Corte y lavado" autofocus></div><div class="field"><span class="lbl">Duración</span><div class="seg">${[30, 45, 60, 90].map(v => `<button type="button" class="${s.dur === v ? 'on' : ''}" data-act="m:set" data-k="dur" data-num="1" data-v="${v}">${v} min</button>`).join('')}</div></div><div class="field"><label for="sp">Precio</label><input id="sp" type="number" inputmode="numeric" min="0" step="1000" data-f="price" value="${s.price || ''}"></div>`,
       valid: s => String(s.name).trim().length < 3 ? 'Escribe el nombre del servicio.' : !(s.price > 0) ? 'Escribe el precio.' : null }],
-      finish: s => { d.services.push({ id: uid('s'), name: String(s.name).trim(), dur: s.dur, price: s.price }); save(); render(); toast('Servicio creado'); } });
+      finish: s => { d.services.push({ id: uid('s'), name: String(s.name).trim(), dur: s.dur, price: s.price, iva: 19 }); save(); render(); toast('Servicio creado'); } });
   },
   'svc-del': el => { const d = D(), sv = byId(d.services, el.dataset.id); if (!sv) return; confirmBox('Eliminar servicio', `<p>¿Eliminar <b>${esc(sv.name)}</b>? Las citas ya agendadas se conservan.</p>`, 'Eliminar', () => { d.services = d.services.filter(x => x.id !== sv.id); save(); render(); toast('Servicio eliminado'); }, true); },
   'brand-color': el => setBrandColor(el.dataset.v),
@@ -1507,11 +1636,20 @@ document.addEventListener('change', e => {
     let v = val(el);
     if (typeof v === 'string') v = v.trim();
     if (el.dataset.cfg === 'name' && !v) { el.value = t.name; return toast('El nombre no puede quedar vacío.', 'err'); }
+    if (el.dataset.cfg.startsWith('fe.')) {
+      const k = el.dataset.cfg.slice(3), f = feOf(t);
+      const back = msg => { el.value = f[k] ?? ''; toast(msg, 'err'); };
+      if (/Prefix$/.test(k) && !/^[A-Z0-9]{1,4}$/i.test(v)) return back('El prefijo debe tener de 1 a 4 letras o números.');
+      if (/From$|To$/.test(k) && el.type === 'number' && !(v >= 1)) return back('El rango debe empezar en 1 o más.');
+      const kind = k.replace(/(From|To)$/, ''), fr = /From$/.test(k) ? v : Number(f[kind + 'From']), to = /To$/.test(k) && el.type === 'number' ? v : Number(f[kind + 'To']);
+      if (/From$|To$/.test(k) && el.type === 'number' && fr > to) return back('El número inicial no puede ser mayor que el final.');
+      if (/Prefix$/.test(k)) v = v.toUpperCase();
+    }
     setPath(t, el.dataset.cfg, v);
     if (isSA()) audit(`Editó la configuración de ${t.name}`);
     save();
     toast('Cambios guardados');
-    if (['name', 'city', 'settings.slot'].includes(el.dataset.cfg)) render();
+    if (['name', 'city', 'settings.slot'].includes(el.dataset.cfg) || el.dataset.cfg.startsWith('fe.')) render();
     return;
   }
   if (el.dataset.sa) {
